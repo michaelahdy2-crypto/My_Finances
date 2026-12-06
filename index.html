@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Finances">
+<title>My Finances</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#23403a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--text:#1d2420;--muted:#6b7570;--line:#e3ded2;--add:#1f7a4d;--sub:#b3402e;--accent:#23403a;--on:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141815;--card:#1e2420;--text:#eceee9;--muted:#98a29b;--line:#2f3832;--add:#4cc38a;--sub:#ef7c68;--accent:#2d5a4f;--on:#fff}}
+:root[data-theme="dark"]{--bg:#141815;--card:#1e2420;--text:#eceee9;--muted:#98a29b;--line:#2f3832;--add:#4cc38a;--sub:#ef7c68;--accent:#2d5a4f;--on:#fff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.5;padding:16px;max-width:520px;margin:0 auto}
+[hidden]{display:none!important}
+h1{font-size:19px;margin:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.ctl{display:flex;gap:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.total{background:var(--accent);color:var(--on);border:0;text-align:center}
+.total small{opacity:.8;display:block}
+.total .num{font-size:36px;font-weight:700;margin:4px 0}
+.row{display:flex;justify-content:space-between;font-size:14px;opacity:.9;margin-top:4px}
+h2{font-size:16px;margin:0 0 10px}
+.add h2{color:var(--add)}.sub h2{color:var(--sub)}
+input{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.ni{text-align:left}
+html[dir="rtl"] .ni{text-align:right}
+button{font:inherit;border:0;border-radius:10px;padding:12px;width:100%;color:#fff;font-weight:600;cursor:pointer}
+.b-add{background:var(--add)}.b-sub{background:var(--sub)}.b-set{background:var(--accent)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .n{font-size:13px;color:var(--muted)}
+.amt{font-weight:700;white-space:nowrap}
+.amt.a{color:var(--add)}.amt.s{color:var(--sub)}
+.x{background:none;color:var(--muted);width:auto;padding:4px 8px;font-size:18px}
+.empty{color:var(--muted);font-size:14px;text-align:center;margin:0}
+.warn{color:var(--sub);font-size:13px;min-height:18px;margin:0 0 6px}
+.fs{width:auto;background:var(--card);color:var(--text);border:1px solid var(--line);padding:8px 12px;font-size:13px;font-weight:500}
+.fs.on{background:var(--accent);color:var(--on)}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
+.tab{background:none;color:var(--muted);padding:10px}
+.tab.on{background:var(--accent);color:var(--on)}
+#lock{position:fixed;left:0;right:0;top:0;bottom:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.lbox{width:100%;max-width:360px}
+#lock input.pin{text-align:center;letter-spacing:6px;font-size:22px}
+</style>
+</head>
+<body>
+<div class="head" dir="ltr">
+  <h1>💰 My Finances</h1>
+  <div class="ctl">
+    <button class="fs" id="fs" hidden></button>
+    <button class="fs" id="lang"></button>
+    <button class="fs" id="gear" aria-label="Settings">⚙️</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab" id="t-apt" data-i="tab_apt"></button>
+  <button class="tab" id="t-sal" data-i="tab_sal"></button>
+</div>
+
+<div id="main">
+<div class="card total">
+  <small data-i="remaining"></small>
+  <div class="num" id="rem">0</div>
+  <div class="row"><span data-i="base"></span><span id="tb">0</span></div>
+  <div class="row"><span data-i="adds"></span><span id="ta">0</span></div>
+</div>
+
+<div class="card" style="text-align:center">
+  <small style="color:var(--muted)" data-i="spent"></small>
+  <div class="amt s" id="ts" style="font-size:26px;margin-top:2px">0</div>
+</div>
+
+<div class="card">
+  <h2 data-i="h_act"></h2>
+  <input class="ni" id="actAmt" type="text" dir="ltr" autocomplete="off" inputmode="decimal" data-p="ph_act">
+  <button class="b-set" id="actSave" data-i="btn_act"></button>
+  <div id="actRes" hidden style="margin-top:12px">
+    <div class="row" style="opacity:1"><span data-i="act_actual"></span><span id="ractual"></span></div>
+    <div class="row" style="opacity:1"><span data-i="act_expected"></span><span id="rexp"></span></div>
+    <div class="row" style="opacity:1;font-weight:700;font-size:17px"><span data-i="act_diff"></span><span id="rdiff"></span></div>
+    <div id="rst" style="text-align:center;font-size:14px;margin-top:6px"></div>
+  </div>
+  <button class="fs" id="actClr" data-i="btn_actclr" style="width:100%;margin-top:8px" hidden></button>
+</div>
+
+<div class="card">
+  <h2 data-i="h_base"></h2>
+  <input class="ni" id="baseAmt" type="text" dir="ltr" autocomplete="off" inputmode="decimal" data-p="ph_baseamt">
+  <input id="baseNote" type="text" data-p="ph_basenote">
+  <button class="b-set" id="setBase" data-i="save_base"></button>
+</div>
+
+<div class="card add">
+  <h2 data-i="h_add"></h2>
+  <input class="ni" id="aAmt" type="text" dir="ltr" autocomplete="off" inputmode="decimal" data-p="ph_amt">
+  <input id="aNote" type="text" data-p="ph_addnote">
+  <p class="warn" id="aWarn"></p>
+  <button class="b-add" id="aBtn" data-i="btn_add"></button>
+</div>
+
+<div class="card sub">
+  <h2 data-i="h_sub"></h2>
+  <input class="ni" id="sAmt" type="text" dir="ltr" autocomplete="off" inputmode="decimal" data-p="ph_amt">
+  <input id="sNote" type="text" data-p="ph_subnote">
+  <p class="warn" id="sWarn"></p>
+  <button class="b-sub" id="sBtn" data-i="btn_sub"></button>
+</div>
+
+<div class="card">
+  <h2 data-i="h_hist"></h2>
+  <div id="list"></div>
+</div>
+</div>
+
+<div id="settings" hidden>
+  <div class="card">
+    <h2 data-i="h_chpin"></h2>
+    <input class="ni" id="cp" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" data-p="ph_curpin">
+    <input class="ni" id="np" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" data-p="ph_newpin">
+    <input class="ni" id="np2" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" data-p="ph_newpin2">
+    <p class="warn" id="sw"></p>
+    <button class="b-set" id="sb" data-i="btn_chpin"></button>
+  </div>
+  <div class="card">
+    <h2 data-i="h_sq"></h2>
+    <p class="empty" style="margin-bottom:8px;text-align:start" data-i="sq_desc"></p>
+    <input class="ni" id="sqp" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" data-p="ph_curpin">
+    <input id="sq" type="text" autocomplete="off" data-p="ph_sq">
+    <input id="sa" type="text" autocomplete="off" data-p="ph_sa">
+    <p class="warn" id="sqw"></p>
+    <button class="b-set" id="sqb" data-i="btn_sq"></button>
+  </div>
+  <div class="card">
+    <h2 data-i="h_bk"></h2>
+    <p class="empty" style="margin-bottom:8px;text-align:start" data-i="bk_desc"></p>
+    <button class="b-set" id="bkMake" data-i="btn_bk"></button>
+    <button class="b-set" id="bkXls" data-i="btn_xls" style="margin-top:8px"></button>
+    <textarea id="bkBox" dir="ltr" rows="4" data-p="ph_bk" style="width:100%;font:inherit;font-size:12px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0"></textarea>
+    <button class="b-set" id="bkCopy" data-i="btn_copy" style="margin-bottom:8px" hidden></button>
+    <button class="b-set" id="bkRestore" data-i="btn_restore"></button>
+    <p class="warn" id="bkw" style="margin-top:8px"></p>
+  </div>
+</div>
+
+<div id="lock">
+  <div class="lbox">
+    <div style="font-size:48px;text-align:center">💰</div>
+    <h2 id="lt" style="text-align:center"></h2>
+    <p id="lqt" style="text-align:center;color:var(--muted);margin:0 0 10px" hidden></p>
+    <input id="lq" type="text" autocomplete="off" data-p="ph_lq">
+    <input id="la" type="text" autocomplete="off">
+    <input class="pin" id="lp" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off">
+    <input class="pin" id="lp2" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off">
+    <p class="warn" id="lw" style="text-align:center"></p>
+    <button class="b-set" id="lb"></button>
+    <button class="x" id="lreset" style="width:100%;margin-top:12px;font-size:13px"></button>
+  </div>
+</div>
+
+<script>
+var KEY='apartment-finances-v2',OLD='apartment-finances-v1',PK='mf-pin-v1',LK='mf-lang';
+var L='en';
+try{var sl=localStorage.getItem(LK);if(sl==='ar'||sl==='en')L=sl}catch(e){}
+var DICT={
+en:{cur:"EGP",fs:"⛶ Full Screen",exitfs:"✕ Exit Full Screen",tab_apt:"Apartment Expenses",tab_sal:"My Salary",remaining:"Remaining",base:"Base amount",adds:"Total additions",spent:"My total expenses so far",h_base:"Base Amount",ph_baseamt:"Total amount (EGP)",ph_basenote:"Note: what is this amount?",save_base:"Save base amount",h_add:"＋ Add money",ph_amt:"Amount",ph_addnote:"Note: what is this money for?",btn_add:"Add",h_sub:"－ Deduct money",ph_subnote:"Note: what did you spend it on?",btn_sub:"Deduct",h_hist:"History",empty:"Nothing yet",lbl_add:"Addition",lbl_sub:"Deduction",del:"Delete",w_amt:"Enter a valid amount",w_note:"Add a note explaining what this money is for",
+h_chpin:"⚙️ Change PIN code",ph_curpin:"What's your current PIN code?",ph_newpin:"New PIN code (6 digits)",ph_newpin2:"Confirm new PIN code",btn_chpin:"Change PIN code",h_sq:"🔐 Security question",sq_desc:"If you forget your PIN code, answer this question to set a new one without losing your data.",ph_sq:"What's your security question?",ph_sa:"Answer",btn_sq:"Save security question",
+lt_unlock:"Enter your PIN code",lt_setup:"Create a PIN code and security question",lt_recover:"Recover your PIN code",ph_lq:"What's your security question? (e.g. name of your first school)",ph_la_setup:"Your answer",ph_la_rec:"Answer to your security question",ph_pin:"••••••",ph_pin_c:"Confirm PIN code",ph_pin_new:"New PIN code",ph_pin_newc:"Confirm new PIN code",lb_unlock:"Unlock",lb_setup:"Save",lb_rec:"Change PIN code",forgot:"Forgot PIN code?",back:"Back",
+m_6:"PIN code must be 6 digits",m_wrong:"Wrong PIN code",m_nomatch:"The two PIN codes don't match",m_q:"Enter a security question",m_a:"Enter your answer",m_wa:"Wrong answer",m_noq:"No security question is saved, so the only option is erasing all data",m_wipe:"Tap again: this erases all your data",m_curwrong:"Current PIN code is wrong",m_pinchanged:"PIN code changed ✓",m_qa:"Enter the question and the answer",m_qsaved:"Security question saved ✓",h_bk:"💾 Backup & Restore",bk_desc:"Create a backup text, copy it somewhere safe (like your notes). To restore, paste it in the box and tap Restore. The backup holds all your data, so keep it private.",btn_bk:"Create backup",btn_copy:"Copy",btn_restore:"Restore from box",ph_bk:"Your backup text appears here, or paste a backup to restore",m_bk_done:"Backup created. Copy it and keep it safe.",m_copied:"Copied ✓",m_copy_fail:"Select the text and copy it manually",m_bk_bad:"This isn't a valid backup",m_bk_confirm:"Tap Restore again to replace your current data",m_bk_ok:"Data restored ✓",m_bk_empty:"Nothing to restore: paste your backup first"},
+ar:{cur:"ج.م",fs:"⛶ ملء الشاشة",exitfs:"✕ إنهاء ملء الشاشة",tab_apt:"مصاريف الشقة",tab_sal:"مرتبي",remaining:"الباقي",base:"المبلغ الأساسي",adds:"إجمالي الإضافات",spent:"إجمالي مصروفاتي لحد الآن",h_base:"المبلغ الأساسي",ph_baseamt:"المبلغ الكلي بالجنيه",ph_basenote:"تعليق: ده مبلغ إيه؟",save_base:"حفظ المبلغ الأساسي",h_add:"＋ إضافة فلوس",ph_amt:"المبلغ",ph_addnote:"تعليق: الفلوس دي بتاعة إيه؟",btn_add:"إضافة",h_sub:"－ خصم فلوس",ph_subnote:"تعليق: اتصرفت على إيه؟",btn_sub:"خصم",h_hist:"السجل",empty:"مفيش حاجة لسه",lbl_add:"إضافة",lbl_sub:"خصم",del:"حذف",w_amt:"اكتب مبلغ صحيح",w_note:"اكتب تعليق يوضح الفلوس دي بتاعة إيه",
+h_chpin:"⚙️ تغيير الرقم السري",ph_curpin:"الرقم السري الحالي",ph_newpin:"الرقم السري الجديد (6 أرقام)",ph_newpin2:"أعد كتابة الرقم الجديد",btn_chpin:"تغيير الرقم السري",h_sq:"🔐 سؤال الأمان",sq_desc:"لو نسيت الرقم السري، بتجاوب على السؤال ده وتعمل رقم جديد من غير ما تخسر بياناتك.",ph_sq:"سؤال الأمان",ph_sa:"الإجابة",btn_sq:"حفظ سؤال الأمان",
+lt_unlock:"اكتب الرقم السري",lt_setup:"اعمل رقم سري وسؤال أمان",lt_recover:"استرجاع الرقم السري",ph_lq:"اكتب سؤال الأمان (مثلا: اسم أول مدرسة؟)",ph_la_setup:"إجابة السؤال",ph_la_rec:"إجابة سؤال الأمان",ph_pin:"••••••",ph_pin_c:"أعد كتابة الرقم",ph_pin_new:"الرقم السري الجديد",ph_pin_newc:"أعد كتابة الرقم الجديد",lb_unlock:"فتح",lb_setup:"حفظ",lb_rec:"تغيير الرقم السري",forgot:"نسيت الرقم؟",back:"رجوع",
+m_6:"الرقم لازم 6 أرقام",m_wrong:"الرقم غلط",m_nomatch:"الرقمين مش متطابقين",m_q:"اكتب سؤال الأمان",m_a:"اكتب الإجابة",m_wa:"الإجابة غلط",m_noq:"مفيش سؤال أمان متسجل، فالحل الوحيد مسح البيانات",m_wipe:"اضغط تاني: هيمسح كل بياناتك",m_curwrong:"الرقم الحالي غلط",m_pinchanged:"تم تغيير الرقم السري ✓",m_qa:"اكتب السؤال والإجابة",m_qsaved:"تم حفظ سؤال الأمان ✓",h_bk:"💾 نسخ احتياطي واسترجاع",bk_desc:"اعمل نص نسخة احتياطية واحفظه في مكان آمن (زي الملاحظات). للاسترجاع الزقه في الخانة واضغط استرجاع. النص فيه كل بياناتك، فخليه خاص.",btn_bk:"عمل نسخة احتياطية",btn_copy:"نسخ",btn_restore:"استرجاع من الخانة",ph_bk:"نص النسخة هيظهر هنا، أو الزق نسخة للاسترجاع",m_bk_done:"اتعملت النسخة. انسخها واحفظها في مكان آمن.",m_copied:"اتنسخ ✓",m_copy_fail:"حدد النص وانسخه بإيدك",m_bk_bad:"النص ده مش نسخة صحيحة",m_bk_confirm:"اضغط استرجاع تاني للتأكيد: هيستبدل بياناتك الحالية",m_bk_ok:"اترجعت البيانات ✓",m_bk_empty:"مفيش حاجة تترجع: الزق النسخة الأول"}
+};
+DICT.en.h_act="Actual vs expected";DICT.en.ph_act="Actual amount in your bank (EGP)";DICT.en.btn_act="Save actual amount";DICT.en.btn_actclr="Clear";DICT.en.act_actual="Actual";DICT.en.act_expected="Expected remaining";DICT.en.act_diff="Difference";DICT.en.act_match="Matches ✓";DICT.en.act_more="More than expected";DICT.en.act_less="Less than expected";
+DICT.ar.h_act="الفعلي مقابل المتوقع";DICT.ar.ph_act="المبلغ الفعلي اللي في البنك (جنيه)";DICT.ar.btn_act="حفظ المبلغ الفعلي";DICT.ar.btn_actclr="مسح";DICT.ar.act_actual="الفعلي";DICT.ar.act_expected="المتبقي المتوقع";DICT.ar.act_diff="الفرق";DICT.ar.act_match="مطابق ✓";DICT.ar.act_more="أكتر من المتوقع";DICT.ar.act_less="أقل من المتوقع";
+function t(k){return DICT[L][k]||k}
+
+function blank(){return {base:0,baseNote:'',items:[]}}
+var S={cur:'apt',tabs:{apt:blank(),sal:blank()}};
+try{
+  var raw=localStorage.getItem(KEY);
+  if(raw){var p0=JSON.parse(raw);if(p0&&p0.tabs&&p0.tabs.apt&&p0.tabs.sal){S=p0}}
+  else{var o=localStorage.getItem(OLD);if(o){var q=JSON.parse(o);if(q&&Array.isArray(q.items)){S.tabs.apt=q}}}
+}catch(e){}
+var inSet=false;
+function T(){return S.tabs[S.cur]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function num(id){return parseFloat($(id).value.replace(/,/g,''))}
+var AR='٠١٢٣٤٥٦٧٨٩';
+function norm(s){return s.replace(/[٠-٩]/g,function(d){return AR.indexOf(d)}).replace(/٫/g,'.')}
+function fmtInput(el){
+  var pos=el.selectionStart;
+  var before=norm(el.value.slice(0,pos)).replace(/[^0-9.]/g,'').length;
+  var c=norm(el.value).replace(/[^0-9.]/g,'');
+  var i=c.indexOf('.');
+  var ip=i<0?c:c.slice(0,i);
+  var dp=i<0?null:c.slice(i+1).replace(/\./g,'').slice(0,2);
+  ip=ip.replace(/^0+(?=\d)/,'');
+  if(ip===''&&dp!==null)ip='0';
+  ip=ip.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  var out=dp===null?ip:ip+'.'+dp;
+  el.value=out;
+  var cnt=0,np=before===0?0:out.length;
+  if(before>0){for(var k=0;k<out.length;k++){if(/[0-9.]/.test(out[k]))cnt++;if(cnt===before){np=k+1;break}}}
+  try{el.setSelectionRange(np,np)}catch(e){}
+}
+function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:2})+' '+t('cur')}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+function render(){
+  var D=T(),a=0,s=0;
+  $('t-apt').className='tab'+(!inSet&&S.cur==='apt'?' on':'');
+  $('t-sal').className='tab'+(!inSet&&S.cur==='sal'?' on':'');
+  $('gear').className='fs'+(inSet?' on':'');
+  $('main').hidden=inSet;$('settings').hidden=!inSet;
+  D.items.forEach(function(i){if(i.type==='a')a+=i.amt;else s+=i.amt});
+  $('rem').textContent=fmt(D.base+a-s);
+  $('tb').textContent=fmt(D.base);
+  $('ta').textContent=fmt(a);
+  $('ts').textContent=fmt(s);
+  var has=typeof D.actual==='number';
+  $('actRes').hidden=!has;$('actClr').hidden=!has;
+  if(has){
+    var ex=D.base+a-s,df=Math.round((D.actual-ex)*100)/100,col=df<0?'var(--sub)':'var(--add)';
+    $('ractual').textContent=fmt(D.actual);
+    $('rexp').textContent=fmt(ex);
+    $('rdiff').textContent=(df>0?'+':'')+fmt(df);
+    $('rdiff').style.color=col;
+    $('rst').textContent=df===0?t('act_match'):(df>0?t('act_more'):t('act_less'));
+    $('rst').style.color=col;
+  }
+  var h='';
+  if(D.baseNote||D.base){h+='<div class="item"><div style="flex:1"><div style="font-weight:600;font-size:16px">'+esc(D.baseNote||t('base'))+'</div><div class="n">'+t('base')+'</div></div><div class="amt">'+fmt(D.base)+'</div></div>'}
+  D.items.slice().reverse().forEach(function(i){
+    h+='<div class="item"><div style="flex:1"><div style="font-weight:600;font-size:16px">'+esc(i.note)+'</div><div class="n">'+(i.type==='a'?t('lbl_add'):t('lbl_sub'))+' · '+esc(i.date)+'</div></div>'
+     +'<div class="amt '+i.type+'">'+(i.type==='a'?'+':'−')+fmt(i.amt)+'</div>'
+     +'<button class="x" data-id="'+i.id+'" aria-label="'+t('del')+'">✕</button></div>';
+  });
+  $('list').innerHTML=h||'<p class="empty">'+t('empty')+'</p>';
+}
+function fsText(){$('fs').textContent=document.fullscreenElement?t('exitfs'):t('fs')}
+function applyLang(){
+  var h=document.documentElement;h.lang=L;h.dir=L==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-i]').forEach(function(e){e.textContent=t(e.getAttribute('data-i'))});
+  document.querySelectorAll('[data-p]').forEach(function(e){e.placeholder=t(e.getAttribute('data-p'))});
+  $('lang').textContent=L==='ar'?'EN':'ع';
+  fsText();render();
+}
+$('lang').onclick=function(){L=L==='ar'?'en':'ar';try{localStorage.setItem(LK,L)}catch(e){}applyLang()};
+$('gear').onclick=function(){inSet=!inSet;render()};
+
+function today(){var d=new Date();return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()}
+function addItem(type,amtId,noteId,warnId){
+  var amt=num(amtId),note=$(noteId).value.trim();
+  if(!(amt>0)){$(warnId).textContent=t('w_amt');return}
+  if(!note){$(warnId).textContent=t('w_note');return}
+  $(warnId).textContent='';
+  T().items.push({id:Date.now(),type:type,amt:amt,note:note,date:today()});
+  $(amtId).value='';$(noteId).value='';
+  save();render();
+}
+function setTab(k){
+  inSet=false;S.cur=k;
+  ['baseAmt','baseNote','aAmt','aNote','sAmt','sNote','actAmt'].forEach(function(id){$(id).value=''});
+  $('aWarn').textContent='';$('sWarn').textContent='';
+  save();render();
+}
+$('t-apt').onclick=function(){setTab('apt')};
+$('t-sal').onclick=function(){setTab('sal')};
+$('setBase').onclick=function(){
+  var v=num('baseAmt');
+  if(isNaN(v)||v<0)return;
+  T().base=v;T().baseNote=$('baseNote').value.trim();
+  $('baseAmt').value='';$('baseNote').value='';
+  save();render();
+};
+$('aBtn').onclick=function(){addItem('a','aAmt','aNote','aWarn')};
+$('sBtn').onclick=function(){addItem('s','sAmt','sNote','sWarn')};
+['baseAmt','aAmt','sAmt','actAmt'].forEach(function(id){$(id).addEventListener('input',function(){fmtInput(this)})});
+$('actSave').onclick=function(){var v=num('actAmt');if(isNaN(v))return;T().actual=v;$('actAmt').value='';save();render()};
+$('actClr').onclick=function(){delete T().actual;save();render()};
+$('list').onclick=function(e){
+  var id=e.target.getAttribute&&e.target.getAttribute('data-id');
+  if(!id)return;
+  T().items=T().items.filter(function(i){return String(i.id)!==id});
+  save();render();
+};
+try{if(document.fullscreenEnabled){var fb=$('fs');fb.hidden=false;fb.onclick=function(){try{if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen()}}catch(e){}};document.addEventListener('fullscreenchange',fsText)}}catch(e){}
+
+/* ---- PIN lock ---- */
+var MODE='unlock',rc=false;
+function rnd(){var a=new Uint8Array(8);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<8;i++)a[i]=Math.floor(Math.random()*256)}return Array.prototype.map.call(a,function(b){return ('0'+b.toString(16)).slice(-2)}).join('')}
+function hashPin(pin,salt){
+  var s=salt+':'+pin;
+  try{if(window.crypto&&crypto.subtle){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')})}}catch(e){}
+  var h=5381;for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0}
+  return Promise.resolve('x'+h);
+}
+function getP(){try{return JSON.parse(localStorage.getItem(PK))}catch(e){return null}}
+function putP(o){try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}}
+function normA(s){return norm(s).toLowerCase().replace(/\s+/g,' ').trim()}
+function setPin(pin){var p=getP()||{};p.s=rnd();return hashPin(pin,p.s).then(function(h){p.h=h;putP(p)})}
+function setQA(q,a){var p=getP()||{};p.q=q;p.sa=rnd();return hashPin(normA(a),p.sa).then(function(h){p.a=h;putP(p)})}
+function checkP(pin){var p=getP();if(!p||!p.h)return Promise.resolve(false);return hashPin(pin,p.s).then(function(h){return h===p.h})}
+function checkA(a){var p=getP();if(!p||!p.q)return Promise.resolve(false);return hashPin(normA(a),p.sa).then(function(h){return h===p.a})}
+function pv(id){return norm($(id).value)}
+function clr(ids){ids.forEach(function(id){$(id).value=''})}
+['lp','lp2','cp','np','np2','sqp'].forEach(function(id){$(id).addEventListener('input',function(){this.value=norm(this.value).replace(/\D/g,'').slice(0,6)})});
+function showLock(mode){
+  var p=getP();
+  if(!mode)mode=(p&&p.h)?'unlock':'setup';
+  MODE=mode;rc=false;
+  $('lock').hidden=false;
+  $('lq').hidden=mode!=='setup';
+  $('la').hidden=mode==='unlock';
+  $('lp2').hidden=mode==='unlock';
+  $('lqt').hidden=mode!=='recover';
+  if(mode==='recover')$('lqt').textContent=p.q;
+  $('lt').textContent=t(mode==='unlock'?'lt_unlock':(mode==='setup'?'lt_setup':'lt_recover'));
+  $('lp').placeholder=t(mode==='recover'?'ph_pin_new':'ph_pin');
+  $('lp2').placeholder=t(mode==='recover'?'ph_pin_newc':'ph_pin_c');
+  $('la').placeholder=t(mode==='setup'?'ph_la_setup':'ph_la_rec');
+  $('lq').placeholder=t('ph_lq');
+  $('lb').textContent=t(mode==='unlock'?'lb_unlock':(mode==='setup'?'lb_setup':'lb_rec'));
+  $('lreset').hidden=mode==='setup';
+  $('lreset').textContent=t(mode==='unlock'?'forgot':'back');
+  clr(['lq','la','lp','lp2']);$('lw').textContent='';
+}
+function unlockNow(){$('lock').hidden=true;clr(['lq','la','lp','lp2'])}
+$('lb').onclick=function(){
+  var p=pv('lp'),w=$('lw');
+  if(MODE==='unlock'){
+    if(!/^\d{6}$/.test(p)){w.textContent=t('m_6');return}
+    checkP(p).then(function(ok){if(ok){unlockNow()}else{w.textContent=t('m_wrong');$('lp').value=''}});
+    return;
+  }
+  var q=$('lq').value.trim(),a=$('la').value.trim();
+  if(MODE==='setup'&&!q){w.textContent=t('m_q');return}
+  if(!a){w.textContent=t('m_a');return}
+  if(!/^\d{6}$/.test(p)){w.textContent=t('m_6');return}
+  if(p!==pv('lp2')){w.textContent=t('m_nomatch');return}
+  if(MODE==='setup'){
+    setQA(q,a).then(function(){return setPin(p)}).then(unlockNow);
+  }else{
+    checkA(a).then(function(ok){
+      if(!ok){w.textContent=t('m_wa');return}
+      setPin(p).then(unlockNow);
+    });
+  }
+};
+$('lp').addEventListener('input',function(){if(MODE==='unlock'&&this.value.length===6)$('lb').click()});
+$('lreset').onclick=function(){
+  if(MODE==='recover'){showLock('unlock');return}
+  var p=getP();
+  if(p&&p.q){showLock('recover');return}
+  if(!rc){rc=true;$('lw').textContent=t('m_noq');this.textContent=t('m_wipe');return}
+  try{localStorage.removeItem(KEY);localStorage.removeItem(OLD);localStorage.removeItem(PK)}catch(e){}
+  location.reload();
+};
+$('sb').onclick=function(){
+  var c=pv('cp'),n=pv('np'),n2=pv('np2'),w=$('sw');
+  w.style.color='var(--sub)';
+  if(!/^\d{6}$/.test(n)){w.textContent=t('m_6');return}
+  if(n!==n2){w.textContent=t('m_nomatch');return}
+  checkP(c).then(function(ok){
+    if(!ok){w.textContent=t('m_curwrong');return}
+    setPin(n).then(function(){clr(['cp','np','np2']);w.style.color='var(--add)';w.textContent=t('m_pinchanged')});
+  });
+};
+$('sqb').onclick=function(){
+  var w=$('sqw'),q=$('sq').value.trim(),a=$('sa').value.trim();
+  w.style.color='var(--sub)';
+  if(!q||!a){w.textContent=t('m_qa');return}
+  checkP(pv('sqp')).then(function(ok){
+    if(!ok){w.textContent=t('m_curwrong');return}
+    setQA(q,a).then(function(){clr(['sqp','sq','sa']);w.style.color='var(--add)';w.textContent=t('m_qsaved')});
+  });
+};
+document.addEventListener('visibilitychange',function(){var p=getP();if(document.hidden&&p&&p.h)showLock('unlock')});
+DICT.en.btn_xls="Export for Excel";DICT.en.m_xls="Table ready. Paste it into Excel or Google Sheets.";DICT.en.xh=["Section","Date","Type","Note","Amount"];
+DICT.ar.btn_xls="تصدير لـ Excel";DICT.ar.m_xls="الجدول جاهز. الزقه في Excel أو Google Sheets.";DICT.ar.xh=["القسم","التاريخ","النوع","التعليق","المبلغ"];
+var bkConfirm=false;
+function enc(o){return 'MYFIN1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function dec(s){s=s.trim();if(s.indexOf('MYFIN1:')!==0)return null;try{var o=JSON.parse(decodeURIComponent(escape(atob(s.slice(7).replace(/\s+/g,'')))));if(o&&o.tabs&&o.tabs.apt&&o.tabs.sal&&Array.isArray(o.tabs.apt.items)&&Array.isArray(o.tabs.sal.items))return o}catch(e){}return null}
+function bkMsg(k,ok){var w=$('bkw');w.style.color=ok?'var(--add)':'var(--sub)';w.textContent=t(k)}
+$('bkMake').onclick=function(){bkConfirm=false;$('bkBox').value=enc(S);$('bkCopy').hidden=false;bkMsg('m_bk_done',true)};
+$('bkCopy').onclick=function(){
+  var b=$('bkBox');b.select();var done=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(b.value).then(function(){bkMsg('m_copied',true)},function(){bkMsg('m_copy_fail',false)});return}}catch(e){}
+  try{done=document.execCommand('copy')}catch(e){}
+  bkMsg(done?'m_copied':'m_copy_fail',done);
+};
+$('bkRestore').onclick=function(){
+  var v=$('bkBox').value;
+  if(!v.trim()){bkMsg('m_bk_empty',false);return}
+  var o=dec(v);
+  if(!o){bkMsg('m_bk_bad',false);return}
+  if(!bkConfirm){bkConfirm=true;bkMsg('m_bk_confirm',false);return}
+  bkConfirm=false;
+  o.cur=(o.cur==='sal'?'sal':'apt');
+  S=o;save();render();$('bkBox').value='';$('bkCopy').hidden=true;bkMsg('m_bk_ok',true);
+};
+$('bkBox').addEventListener('input',function(){bkConfirm=false});
+function cl(s){return String(s).replace(/[\t\r\n]+/g,' ')}
+$('bkXls').onclick=function(){
+  var rows=[t('xh').join('\t')];
+  [['apt','tab_apt'],['sal','tab_sal']].forEach(function(p){
+    var D=S.tabs[p[0]],nm=t(p[1]);
+    if(D.base||D.baseNote)rows.push([nm,'',t('base'),cl(D.baseNote||''),D.base].join('\t'));
+    D.items.forEach(function(i){rows.push([nm,i.date,i.type==='a'?t('lbl_add'):t('lbl_sub'),cl(i.note),i.type==='a'?i.amt:-i.amt].join('\t'))});
+  });
+  var txt=rows.join('\n');
+  bkConfirm=false;$('bkBox').value=txt;$('bkCopy').hidden=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){bkMsg('m_xls',true)},function(){bkMsg('m_copy_fail',false)});return}}catch(e){}
+  bkMsg('m_xls',true);
+};
+applyLang();
+showLock();
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>
